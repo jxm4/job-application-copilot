@@ -20,7 +20,7 @@ PATTERNS = {
 ALLOWED = [r"@example\.com$", r"555 ?010 ?1234|5550101234", r"^https?://[\w.-]*example\.com",
            r"^https?://www\.linkedin\.com/in/john-doe", r"^https?://www\.linkedin\.com/search/results/all/\?keywords=(<keyword)?",
            r"^https?://medium\.com/@johndoe", r"^https?://code\.claude\.com/docs", r"^https?://www\.python\.org/downloads/",
-           r"^https?://openfontlicense\.org", r"^https?://github\.com/(Fonthausen/CrimsonPro|notofonts/noto-cjk)"]
+           r"^https?://(scripts\.sil\.org/OFL|www\.adobe\.com/)", r"^https?://github\.com/(Fonthausen/CrimsonPro|notofonts/noto-cjk)"]
 
 
 def main():
