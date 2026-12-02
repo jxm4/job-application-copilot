@@ -1,0 +1,100 @@
+# FAKE example data (John Doe does not exist). Comments for each field are in profile.data-analyst.yaml.
+schema_version: 1
+workspace: .
+
+identity:
+  name: John Doe
+  email: john.doe@example.com
+  phone: "+1 555 010 1234"
+  linkedin: https://www.linkedin.com/in/john-doe
+  portfolio: ""
+  github: ""
+  resume_link: ""
+  upload_filename: John Doe
+
+targets:
+  roles:
+    - {title: Senior Product Analyst, track: product_analyst, search_terms: [senior product analyst], resume_variant: product-analyst}
+    - {title: Product Analyst, track: product_analyst, search_terms: [product analyst, growth analyst], resume_variant: product-analyst}
+  title_include: [product analyst, growth analyst, product analytics]
+  title_exclude: [principal, staff, director, head, vp, intern]
+  must_have: [sql]
+  deal_breakers: []
+  max_years_required: 6
+  seniority:
+    preferred: [senior, sr, lead]
+    junior: [junior, jr, trainee, associate, graduate]
+    too_senior: [principal, staff, director, head, vp, chief]
+  industries: {prefer: [saas], avoid: []}
+
+location:
+  country: USA
+  cities:
+    - {name: New York, aliases: [NYC]}
+  modes: [remote, hybrid]
+  relocation: "Yes"
+  address: New York, NY
+
+logistics:
+  notice_period: 1 month
+  available_from: ""
+  compensation:
+    currency: USD
+    period: year
+    current: {fixed: 100000, variable: 0}
+    expected: 115000
+  work_authorisation: {status: Authorised to work in the USA, sponsorship_needed: "No"}
+
+demographics: {}
+
+pitch: |
+  I help product teams decide what to build next and check whether it worked.
+  My best work has been activation and retention in SaaS.
+
+flagship_story:
+  problem: New users were dropping out during onboarding.
+  built: Instrumented onboarding events and found the setup step causing a 35% drop-off.
+  tradeoffs: Fixed one step first instead of redesigning the whole flow.
+  outcomes: Activation up 18%.
+
+answers:
+  rating_evidenced: {out_of_10: 8, out_of_5: 4}
+  unevidenced: open_question
+  custom_qa: candidature.md
+  tick_data_processing_ack: false
+  allow_account_creation: never
+
+scoring:
+  weights: {experience: 50, skills: 35, seniority: 15}
+  skills: {sql: 5, product analytics: 5, a/b testing: 4, funnel: 4, cohort: 4, retention: 4, activation: 4, amplitude: 4, event tracking: 3}
+  domains: {saas: 5, b2b: 2, consumer: 3}
+  penalties: {deep learning: 8, sap: 10}
+
+resume:
+  source: resume.yaml
+  max_pages: 1
+  icons: false
+  variants:
+    product-analyst:
+      summary: ""
+      bullet_ids: [acme-1, acme-2, acme-3, acme-4, north-1, north-2, north-3, globex-2]
+      skills_order: [Analytics, Tools and Platform, Tech Stack]
+  tailoring: {enabled: true, min_score: 60}
+  rules: []
+
+sources:
+  - {type: jobspy, sites: [indeed], hours_old: 168, results_per_call: 50}
+
+linkedin_posts: {enabled: false, keywords: [], profiles: [], max_per_day: 1}
+
+run:
+  jobs_csv: jobs_all.csv
+  manual_jobs_csv: manual_jobs.csv
+  applications_log: applications_log.csv
+  other_logs: []
+  jobs_per_run: 20
+  backfill_per_run: 25
+  login_tab_block: 20
+  auto_submit_filled: true
+
+inferred: {confirmed: false, adjacent_titles: [], keywords: [], seniority_cues: []}

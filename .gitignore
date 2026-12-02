@@ -1,0 +1,25 @@
+# personal data
+profile.yaml
+resume.yaml
+candidature.md
+open_questions.md
+*.csv
+*.pdf
+*.docx
+run_log*.txt
+Resumes/
+handoff/
+output/
+backups/
+open_*_jobs.bat
+open_*_jobs.sh
+
+# shipped templates and fake examples
+!plugins/job-copilot/templates/workspace/*.csv
+!plugins/job-copilot/templates/workspace/open_questions.md
+!plugins/job-copilot/examples/fake_jobs.csv
+
+# environment
+venv/
+__pycache__/
+*.pyc

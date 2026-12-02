@@ -1,0 +1,266 @@
+"""Job search: every source in profile.yaml, filtered, merged, deduped and scored.
+
+GENERATED from profile.yaml by compile_workspace.py. Edit profile.yaml and recompile, not this file.
+
+  python jobs.py                     search, then open the CSV
+  python jobs.py --auto              search, nothing opened (schedulers, agents)
+  python jobs.py --from-csv FILE     no network: run filters, dedupe and scoring on FILE (dry run)
+
+Logs: run_log_detail.txt (latest run, overwritten), run_log.txt (one summary block per run).
+"""
+import logging
+import os
+import random
+import re
+import subprocess
+import sys
+import time
+import traceback
+from datetime import datetime
+
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+os.chdir(HERE)
+sys.path.insert(0, HERE)
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
+ARGS = sys.argv[1:]
+AUTO = "--auto" in ARGS
+FROM_CSV = ARGS[ARGS.index("--from-csv") + 1] if "--from-csv" in ARGS else None
+
+# ---------------- filled in from profile.yaml ----------------
+TITLE_FILTER = __TITLE_FILTER__            # keep titles matching this (regex)
+EXCLUDE_TITLE = __EXCLUDE_TITLE__          # drop titles matching this (regex, "" = none)
+SEARCH_TERMS = __SEARCH_TERMS__
+CITIES = __CITIES__                        # [{"name", "aliases": []}]
+COUNTRY = __COUNTRY__
+INCLUDE_REMOTE = __INCLUDE_REMOTE__
+SOURCES = __SOURCES__
+OUT_ALL = __JOBS_CSV__
+# -------------------------------------------------------------
+
+DETAIL_LOG = "run_log_detail.txt"
+SUMMARY_LOG = "run_log.txt"
+# LinkedIn is manual-only by design. Google Jobs is listed as unavailable by JobSpy.
+BLOCKED_SITES = {"linkedin", "google"}
+
+BASE_COLUMNS = [
+    "id", "site", "job_url", "job_url_direct", "title", "company", "location", "date_posted", "job_type",
+    "salary_source", "interval", "min_amount", "max_amount", "currency", "is_remote", "job_level",
+    "job_function", "listing_type", "emails", "description", "company_industry", "company_url",
+    "company_logo", "company_url_direct", "company_addresses", "company_num_employees", "company_revenue",
+    "company_description", "skills", "experience_range", "company_rating", "company_reviews_count",
+    "vacancy_count", "work_from_home_type", "search_term", "fit_score", "fit_notes", "req_years",
+]
+
+fh = logging.FileHandler(DETAIL_LOG, mode="w", encoding="utf-8")
+fh.setFormatter(logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s"))
+logging.getLogger().addHandler(fh)
+logging.getLogger().setLevel(logging.INFO)
+log = logging.getLogger("runner")
+_sh = logging.StreamHandler(sys.stdout)
+_sh.setFormatter(logging.Formatter("%(message)s"))
+log.addHandler(_sh)
+
+REMOTE = re.compile(r"remote|work from home|wfh", re.I)
+CITY = re.compile("|".join(re.escape(a) for c in CITIES for a in [c["name"], *c.get("aliases", [])]) or r"(?!)", re.I)
+
+
+def _blank(v):
+    return v is None or (isinstance(v, float) and pd.isna(v)) or (isinstance(v, str) and not v.strip())
+
+
+def title_ok(titles: pd.Series) -> pd.Series:
+    t = titles.fillna("").astype(str).str.lower()
+    keep = t.map(lambda s: bool(re.search(TITLE_FILTER, s)))
+    if EXCLUDE_TITLE:
+        drop = keep & t.map(lambda s: bool(re.search(EXCLUDE_TITLE, s)))
+        for title in sorted(set(titles[drop].fillna(""))):      # audit trail
+            log.info(f"DROPPED by title_exclude: {title}")
+        keep &= ~drop
+    return keep
+
+
+def location_ok(df: pd.DataFrame) -> pd.Series:
+    """City-search rows are kept. Country-wide remote rows must be in a target city or actually remote."""
+    def ok(r):
+        if r.get("_search_loc") != "remote":
+            return True
+        if CITY.search("" if _blank(r.get("location")) else str(r["location"])):
+            return True
+        if str(r.get("is_remote")).lower() == "true":
+            return True
+        blob = " ".join("" if _blank(r.get(c)) else str(r[c]) for c in ("location", "title", "work_from_home_type"))
+        return bool(REMOTE.search(blob))
+    return pd.Series([ok(r) for r in df.to_dict("records")], index=df.index, dtype=bool)
+
+
+# ---------------- sources: each returns (dataframe, number of failed calls) ----------------
+def source_jobspy(cfg):
+    from jobspy import scrape_jobs
+    for n in list(logging.root.manager.loggerDict):
+        lg = logging.getLogger(n)
+        if "jobspy" in n.lower() and not lg.propagate:
+            lg.addHandler(fh)
+    searches = [(c["name"], c["name"], False) for c in CITIES]
+    if INCLUDE_REMOTE:
+        searches.append(("remote", COUNTRY, True))
+    frames, failed = [], 0
+    for site in cfg.get("sites", []):
+        if site.lower() in BLOCKED_SITES:
+            log.error(f"Skipping '{site}': not supported here (LinkedIn is manual-only by design).")
+            continue
+        for term in SEARCH_TERMS:
+            for label, location, remote in searches:
+                kw = dict(site_name=[site], search_term=term, location=location,
+                          results_wanted=cfg.get("results_per_call", 50), hours_old=cfg.get("hours_old", 168))
+                if remote:
+                    kw["is_remote"] = True
+                if site in ("indeed", "glassdoor"):
+                    kw["country_indeed"] = COUNTRY
+                tag = f"{site} | {term} | {label}"
+                log.info(f"--- JobSpy {tag}")
+                try:
+                    df = scrape_jobs(verbose=2, **kw)
+                    log.info(f"{tag}: {len(df)} results")
+                    if len(df):
+                        frames.append(df.assign(search_term=term, _search_loc=label))
+                except Exception:
+                    failed += 1
+                    log.error(f"{tag} FAILED:\n{traceback.format_exc()}")
+                time.sleep(random.uniform(4, 8))      # be gentle: reduces 429 blocks
+    return (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()), failed
+
+
+def source_csv(cfg):
+    """A CSV you exported yourself. Needs title, company and job_url; description improves scoring."""
+    df = pd.read_csv(cfg["path"])
+    missing = {"title", "company", "job_url"} - set(df.columns)
+    if missing:
+        raise ValueError(f"{cfg['path']} is missing columns: {sorted(missing)}")
+    # a CSV row has no search location, so it gets the city-or-remote check
+    return df.assign(_search_loc="remote"), 0
+
+
+# To add a source: write source_<type>(cfg) and register it here.
+SOURCE_TYPES = {"jobspy": source_jobspy, "csv": source_csv}
+
+
+# ---------------- merge + dedupe ----------------
+def _norm(s):
+    return re.sub(r"[^a-z0-9]+", " ", str("" if _blank(s) else s).lower()).strip()
+
+
+def url_key(row):
+    for v in (row.get("job_url"), row.get("job_url_direct"), row.get("id")):
+        if _blank(v):
+            continue
+        m = re.search(r"linkedin\.com/.*?(\d{8,})", str(v)) or re.match(r"li-(\d+)$", str(v))
+        if m:
+            return "li:" + m.group(1)
+    u = row.get("job_url")
+    if not _blank(u):      # keep the query string: some boards put the job id there
+        return str(u).strip().lower().split("#")[0].rstrip("/")
+    return None if _blank(row.get("id")) else "id:" + str(row["id"])
+
+
+def ct_key(row):
+    c, t = _norm(row.get("company")), _norm(row.get("title"))
+    return f"{c}|{t}" if c and t else None
+
+
+def _merge_group(g: pd.DataFrame) -> pd.Series:
+    lens = g["description"].map(lambda d: 0 if _blank(d) else len(str(d)))
+    base = g.loc[lens.idxmax()].copy()
+    for c in g.columns:                      # fill gaps from the other rows
+        if _blank(base[c]):
+            base[c] = next((v for v in g[c] if not _blank(v)), base[c])
+    srcs = set(g["source"])
+    base["source"] = "both" if len(srcs) > 1 else srcs.pop()
+    return base
+
+
+def dedupe(df: pd.DataFrame, keyfunc) -> pd.DataFrame:
+    keys = [keyfunc(r) or f"__unique_{i}" for i, r in enumerate(df.to_dict("records"))]
+    out = [g.iloc[0] if len(g) == 1 else _merge_group(g)
+           for _, g in df.groupby(pd.Series(keys, index=df.index), sort=False)]
+    return pd.DataFrame(out).reset_index(drop=True)
+
+
+def count_429():
+    fh.flush()
+    with open(DETAIL_LOG, encoding="utf-8", errors="replace") as f:
+        return sum("429" in ln and "status code" in ln for ln in f)
+
+
+def finish(lines, code):
+    with open(SUMMARY_LOG, "a", encoding="utf-8") as f:
+        f.write(f"\n===== {datetime.now():%Y-%m-%d %H:%M} jobs.py {' '.join(ARGS)} =====\n" + "\n".join(lines) + "\n")
+    print("\n" + "\n".join(lines))
+    return code
+
+
+def open_file(path):
+    if sys.platform == "win32":
+        os.startfile(path)
+    else:
+        subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", path], check=False)
+
+
+def main():
+    t0, frames, lines = time.time(), [], []
+    for cfg in ([{"type": "csv", "path": FROM_CSV}] if FROM_CSV else SOURCES):
+        kind = cfg.get("type")
+        try:
+            if kind not in SOURCE_TYPES:
+                raise ValueError(f"unknown source type '{kind}'; available: {sorted(SOURCE_TYPES)}")
+            df, failed = SOURCE_TYPES[kind](cfg)
+            raw = len(df)
+            if raw:
+                df = df[title_ok(df["title"])]
+                df = df[location_ok(df)] if len(df) else df
+            lines.append(f"{kind}: raw={raw}  after filters={len(df)}" + (f"  ERROR: {failed} calls failed" if failed else ""))
+            if len(df):
+                frames.append(df.assign(source=kind))
+        except Exception:
+            log.error(f"{kind} FAILED:\n{traceback.format_exc()}")
+            lines.append(f"{kind}: FAILED: {traceback.format_exc().strip().splitlines()[-1]}")
+    lines.append(f"429s in {DETAIL_LOG}: {count_429()}")
+    if not frames:
+        return finish(lines + [f"No rows from any source - {OUT_ALL} NOT overwritten. Details: {DETAIL_LOG}"], 1)
+
+    df = pd.concat(frames, ignore_index=True).astype(object)
+    if "description" not in df.columns:
+        df["description"] = ""
+    before = len(df)
+    df = dedupe(dedupe(df, url_key), ct_key)
+    try:
+        from score_jobs import score_frame
+        df = score_frame(df)
+        df["fit_score"] = pd.to_numeric(df["fit_score"], errors="coerce")
+        if "date_posted" not in df.columns:
+            df["date_posted"] = None
+        df["_d"] = df["date_posted"].map(lambda v: "" if _blank(v) else str(v))
+        df = df.sort_values(["fit_score", "_d"], ascending=[False, False], na_position="last")
+    except Exception:
+        log.error(f"scoring skipped:\n{traceback.format_exc()}")
+        lines.append("Scoring FAILED - see " + DETAIL_LOG)
+
+    extra = [c for c in df.columns if c not in BASE_COLUMNS and c != "source" and not c.startswith("_")]
+    df = df.reindex(columns=BASE_COLUMNS + extra + ["source"])
+    df.to_csv(OUT_ALL, index=False, encoding="utf-8")
+    lines += [f"Merged: {before} -> {len(df)} after dedupe", f"Final: {len(df)} rows -> {OUT_ALL}; {int(time.time() - t0)}s",
+              "Top 10: " + " | ".join(f"{s} {t} @ {c}" for s, t, c in
+                                      df[["fit_score", "title", "company"]].head(10).itertuples(index=False))]
+    code = finish(lines, 0)
+    if not AUTO and not FROM_CSV:
+        open_file(os.path.join(HERE, OUT_ALL))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

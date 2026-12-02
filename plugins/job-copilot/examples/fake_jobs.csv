@@ -1,0 +1,12 @@
+title,company,location,job_url,is_remote,description
+Senior Data Analyst,Fabrikam Shop,"San Francisco, CA",https://jobs.example.com/1,False,"4+ years of experience with SQL, Python and dbt. Own funnel, cohort and retention dashboards in Looker. Run A/B testing for our e-commerce checkout and payments."
+Senior Data Analyst,Fabrikam Shop,"San Francisco, CA",https://jobs.example.com/1-repost,False,"4+ years of experience with SQL."
+Data Analyst,Contoso Cloud,Remote - USA,https://jobs.example.com/2,True,"2+ years of experience. SQL, Tableau, KPIs for a SaaS product."
+Product Analyst,Tailspin Apps,Bay Area,https://jobs.example.com/3,False,"9+ years of experience. SQL, Amplitude, experimentation."
+Data Analyst,Wingtip Labs,"Austin, TX",https://jobs.example.com/4,False,"3+ years of experience. SQL and Python. Onsite."
+Data Engineer,Litware,"San Francisco, CA",https://jobs.example.com/5,False,"5+ years of experience. Python, Spark."
+Director of Analytics,Proseware,"San Francisco, CA",https://jobs.example.com/6,False,"10+ years of experience. SQL."
+Data Analyst,Adatum,"San Francisco, CA",https://jobs.example.com/7,False,"Unpaid role. 1+ years of experience. SQL, Python, funnel analysis."
+Business Analyst,Woodgrove,"San Francisco, CA",https://jobs.example.com/8,False,"5+ years of experience. SAP rollout, deep learning a plus. Excel."
+Analytics Specialist,Lucerne,SF,https://jobs.example.com/9,False,
+Marketing Coordinator,Fourth Coffee,"San Francisco, CA",https://jobs.example.com/10,False,"2+ years of experience in events."

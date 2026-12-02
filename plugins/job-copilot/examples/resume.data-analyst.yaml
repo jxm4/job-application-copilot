@@ -1,0 +1,90 @@
+# FAKE example data (John Doe does not exist). The single source of truth for experience facts.
+schema_version: 1
+
+contact:
+  name: John Doe
+  email: john.doe@example.com
+  phone: "+1 555 010 1234"
+  location: San Francisco, CA
+  links:
+    - {type: linkedin, text: in/john-doe, url: "https://www.linkedin.com/in/john-doe"}
+
+summary: Analyst with 5 years of experience across e-commerce, SaaS, and payments. Turns funnel, cohort, and experiment data into product decisions that improve conversion, retention, and revenue.
+
+experience:
+  - id: acme
+    employer: Acme Commerce
+    title: Senior Product Analyst
+    allowed_titles: []            # other titles that are also true, confirmed by the user
+    location: ""
+    start: 2024-01
+    end: present
+    bullets:
+      - id: acme-1
+        text: "**Checkout Conversion** Mapped the checkout funnel across **4 platforms** and ran **12 A/B tests** on payment and address steps, lifting conversion by **8%** and adding **$2.4M in annual revenue**."
+        keywords: [funnel, a/b testing, conversion]
+      - id: acme-2
+        text: "**Retention Analytics** Built **cohort retention dashboards** and a churn-risk score used by Lifecycle teams, cutting 90-day churn from **31% to 24%**."
+        keywords: [cohort, retention, churn]
+      - id: acme-3
+        text: "**Experimentation Platform** Defined guardrail metrics and a **pre-registration template** for experiments, reducing inconclusive tests by **40%**."
+        keywords: [experimentation, metrics]
+      - id: acme-4
+        text: "**Self-serve Reporting** Modelled core tables in **dbt** and shipped Looker explores for 6 teams, saving **10+ analyst hours** per week."
+        keywords: [dbt, looker, dashboards]
+  - id: north
+    employer: Northwind SaaS
+    title: Product Analyst
+    allowed_titles: []
+    location: ""
+    start: 2021-06
+    end: 2023-12
+    bullets:
+      - id: north-1
+        text: "Instrumented **onboarding events** in Amplitude and identified a setup step causing **35% drop-off**; the redesign raised activation by **18%**."
+        keywords: [event tracking, amplitude, activation]
+      - id: north-2
+        text: "Built a **pricing-tier usage model** that informed a packaging change, increasing expansion revenue by **12%**."
+        keywords: [pricing, revenue]
+      - id: north-3
+        text: "Automated weekly business reviews with **Python and Airflow**, replacing a 6-hour manual process."
+        keywords: [python, airflow, automation]
+  - id: globex
+    employer: Globex Payments
+    title: Data Analyst
+    allowed_titles: []
+    location: ""
+    start: 2020-07
+    end: 2021-05
+    bullets:
+      - id: globex-1
+        text: "Created **fraud-monitoring dashboards** for transaction anomalies, helping cut chargebacks by **15%**."
+        keywords: [fraud, dashboards, payments]
+      - id: globex-2
+        text: "Partnered with Risk to define **merchant health KPIs** adopted across the operations team."
+        keywords: [kpis, risk]
+
+projects: []                      # {id, name, start, end, bullets: [{id, text}]}
+
+skills:
+  - group: Tech Stack
+    items:
+      - {name: SQL, evidence: [acme-4]}
+      - {name: Python, evidence: [north-3]}
+      - {name: dbt, evidence: [acme-4]}
+      - {name: Airflow, evidence: [north-3]}
+  - group: Analytics
+    items:
+      - {name: A/B Testing, evidence: [acme-1]}
+      - {name: Funnel & Cohort Analysis, evidence: [acme-1, acme-2]}
+      - {name: KPI Frameworks, evidence: [globex-2]}
+      - {name: Event Tracking, evidence: [north-1]}
+  - group: Tools and Platform
+    items:
+      - {name: Looker, evidence: [acme-4]}
+      - {name: Amplitude, evidence: [north-1]}
+
+education:
+  - {institution: State University, degree: Bachelor of Science, field: Computer Science, location: Boston, start: 2016, end: 2020}
+
+certifications: []                # {name, issuer, date}

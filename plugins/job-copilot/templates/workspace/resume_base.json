@@ -1,0 +1,125 @@
+{
+  "settings": {
+    "paper": "letter",
+    "font": "Crimson Pro",
+    "padX": 12,
+    "padY": 9.6837,
+    "orgSize": 11.5,
+    "baseSize": 11.5,
+    "nameSize": 28.99,
+    "headSize": 12.5,
+    "justify": true,
+    "theme": "dark",
+    "fileTitle": ""
+  },
+  "name": "John Doe",
+  "contacts": [
+    {
+      "icon": "none",
+      "text": "San Francisco, CA",
+      "link": ""
+    },
+    {
+      "icon": "none",
+      "text": "+1 555 010 1234",
+      "link": "tel:+15550101234"
+    },
+    {
+      "icon": "none",
+      "text": "john.doe@example.com",
+      "link": "mailto:john.doe@example.com"
+    },
+    {
+      "icon": "none",
+      "text": "in/john-doe",
+      "link": "https://www.linkedin.com/in/john-doe"
+    },
+    {
+      "icon": "none",
+      "text": "@johndoe",
+      "link": "https://medium.com/@johndoe"
+    }
+  ],
+  "summary": "Product Analyst with 5 years of experience across e-commerce, SaaS, and payments. Turns funnel, cohort, and experiment data into product decisions that improve conversion, retention, and revenue.",
+  "sections": [
+    {
+      "title": "Skills",
+      "type": "skills",
+      "hidden": false,
+      "items": [
+        {
+          "label": "Tech Stack",
+          "text": "SQL, Python, dbt, Airflow, Spark, REST APIs"
+        },
+        {
+          "label": "Analytics",
+          "text": "A/B Testing, Funnel & Cohort Analysis, Retention Modelling, KPI Frameworks, Event Tracking"
+        },
+        {
+          "label": "Tools and Platform",
+          "text": "Tableau, Looker, Amplitude, BigQuery, Snowflake, JIRA, Figma"
+        }
+      ]
+    },
+    {
+      "title": "Work Experience",
+      "type": "entries",
+      "hidden": false,
+      "justify": false,
+      "items": [
+        {
+          "org": "Acme Commerce",
+          "role": "Senior Product Analyst",
+          "date": "Jan 2024 – present",
+          "location": "",
+          "subtitle": "",
+          "bullets": [
+            "**Checkout Conversion** Mapped the checkout funnel across **4 platforms** and ran **12 A/B tests** on payment and address steps, lifting conversion by **8%** and adding **$2.4M in annual revenue**.",
+            "**Retention Analytics** Built **cohort retention dashboards** and a churn-risk score used by Lifecycle teams, cutting 90-day churn from **31% to 24%**.",
+            "**Experimentation Platform** Defined guardrail metrics and a **pre-registration template** for experiments, reducing inconclusive tests by **40%**.",
+            "**Self-serve Reporting** Modelled core tables in **dbt** and shipped Looker explores for 6 teams, saving **10+ analyst hours** per week."
+          ]
+        },
+        {
+          "org": "Northwind SaaS",
+          "role": "Product Analyst",
+          "date": "Jun 2021 – Dec 2023",
+          "location": "",
+          "subtitle": "",
+          "bullets": [
+            "Instrumented **onboarding events** in Amplitude and identified a setup step causing **35% drop-off**; the redesign raised activation by **18%**.",
+            "Built a **pricing-tier usage model** that informed a packaging change, increasing expansion revenue by **12%**.",
+            "Automated weekly business reviews with **Python and Airflow**, replacing a 6-hour manual process."
+          ]
+        },
+        {
+          "org": "Globex Payments",
+          "role": "Data Analyst",
+          "date": "Jul 2020 – May 2021",
+          "location": "",
+          "subtitle": "",
+          "bullets": [
+            "Created **fraud-monitoring dashboards** for transaction anomalies, helping cut chargebacks by **15%**.",
+            "Partnered with Risk to define **merchant health KPIs** adopted across the operations team."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Education",
+      "type": "entries",
+      "hidden": false,
+      "justify": false,
+      "items": [
+        {
+          "org": "State University",
+          "role": "",
+          "date": "2016 – 2020",
+          "location": "Boston",
+          "subtitle": "Bachelor of Science in Computer Science",
+          "bullets": []
+        }
+      ]
+    }
+  ]
+}

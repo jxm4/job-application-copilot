@@ -1,0 +1,108 @@
+# FAKE example data (John Doe does not exist). Structure reference for setup; never copy these values.
+schema_version: 1
+workspace: .                      # relative to this file
+
+identity:
+  name: John Doe
+  email: john.doe@example.com
+  phone: "+1 555 010 1234"
+  linkedin: https://www.linkedin.com/in/john-doe
+  portfolio: ""
+  github: ""
+  resume_link: ""                 # optional hosted resume, used only when a form accepts a link
+  upload_filename: John Doe       # every file sent to an employer has this name
+
+targets:
+  roles:
+    - {title: Senior Data Analyst, track: data_analyst, search_terms: [senior data analyst], resume_variant: data-analyst}
+    - {title: Data Analyst, track: data_analyst, search_terms: [data analyst], resume_variant: data-analyst}
+    - {title: Product Analyst, track: product_analyst, search_terms: [product analyst], resume_variant: product-analyst}
+  title_include: [analyst, analytics, business intelligence]    # plain words; "re:<regex>" also works
+  title_exclude: [principal, staff, director, head, vp, intern, data engineer, financial analyst, security, qa]
+  must_have: []                   # missing from a JD -> score capped at 40
+  deal_breakers: [unpaid]         # found in a JD -> score capped at 10
+  max_years_required: 7
+  seniority:
+    preferred: [senior, sr, lead, manager]
+    junior: [junior, jr, trainee, associate, entry level, graduate]
+    too_senior: [principal, staff, director, head, vp, vice president, chief]
+  industries: {prefer: [e-commerce, saas], avoid: [gambling]}
+
+location:
+  country: USA
+  cities:
+    - {name: San Francisco, aliases: [SF, Bay Area]}
+  modes: [remote, hybrid, onsite]
+  relocation: "No"
+  address: San Francisco, CA
+
+logistics:
+  notice_period: 2 weeks
+  available_from: ""
+  compensation:
+    currency: USD
+    period: year
+    current: {fixed: 100000, variable: 10000}
+    expected: 120000
+  work_authorisation: {status: Authorised to work in the USA, sponsorship_needed: "No"}
+
+demographics: {}                  # optional: gender, pronouns, date_of_birth, ethnicity, veteran, disability
+
+pitch: |
+  I turn messy product data into decisions teams act on.
+  Most of my work has been funnels, retention and experiments in e-commerce and SaaS.
+  I like small teams where the analyst sits next to the people building the product.
+
+flagship_story:
+  problem: Checkout conversion was flat and nobody agreed on where users dropped.
+  built: Mapped the checkout funnel across 4 platforms and ran 12 A/B tests on payment and address steps.
+  tradeoffs: Tested fewer ideas at once so each result was readable.
+  outcomes: Conversion up 8%, adding $2.4M in annual revenue.
+
+answers:
+  rating_evidenced: {out_of_10: 8, out_of_5: 4}
+  unevidenced: open_question
+  custom_qa: candidature.md
+  tick_data_processing_ack: false
+  allow_account_creation: ask     # ask | never
+
+scoring:
+  weights: {experience: 50, skills: 35, seniority: 15}
+  skills: {sql: 5, python: 4, dbt: 3, a/b testing: 4, experimentation: 4, cohort: 4, retention: 4, funnel: 4,
+           dashboards: 3, tableau: 3, looker: 3, amplitude: 3, bigquery: 3, kpis: 3}
+  domains: {e-commerce: 5, saas: 4, payments: 4, subscription: 2}
+  penalties: {deep learning: 8, mlops: 8, sap: 10, salesforce administrator: 10}
+
+resume:
+  source: resume.yaml
+  max_pages: 1
+  icons: false                    # contact icons are graphics; off is safer for ATS parsing
+  variants:
+    data-analyst:
+      summary: ""
+      bullet_ids: [acme-4, acme-1, acme-2, acme-3, north-1, north-3, north-2, globex-1, globex-2]
+      skills_order: [Tech Stack, Analytics, Tools and Platform]
+    product-analyst:
+      summary: Product Analyst with 5 years of experience using funnels, cohorts and experiments to improve conversion, retention and revenue.
+      bullet_ids: [acme-1, acme-2, acme-3, north-1, north-2, globex-2]
+      skills_order: [Analytics, Tools and Platform, Tech Stack]
+  tailoring: {enabled: true, min_score: 50}      # always needs your approval
+  rules: []                       # e.g. "Always lead with payments work"
+
+sources:
+  - {type: jobspy, sites: [indeed, zip_recruiter], hours_old: 168, results_per_call: 50}
+  # - {type: csv, path: my_export.csv}
+
+linkedin_posts: {enabled: false, keywords: [hiring data analyst], profiles: [], max_per_day: 1}
+
+run:
+  jobs_csv: jobs_all.csv
+  manual_jobs_csv: manual_jobs.csv
+  applications_log: applications_log.csv
+  other_logs: []                  # read-only logs of your other pipelines, for dedupe
+  jobs_per_run: 30
+  backfill_per_run: 25
+  login_tab_block: 20
+  auto_submit_filled: true        # next run marks every `filled` row as `submitted`
+
+inferred: {confirmed: false, adjacent_titles: [], keywords: [], seniority_cues: []}

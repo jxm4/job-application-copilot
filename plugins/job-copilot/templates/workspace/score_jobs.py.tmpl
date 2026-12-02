@@ -1,0 +1,116 @@
+"""Score jobs against the user's profile (0-100, up to 105 with the tie-break).
+
+GENERATED from profile.yaml by compile_workspace.py. Tune `scoring:` in profile.yaml and recompile.
+
+  experience  default 50 - the JD's minimum years vs targets.max_years_required
+  skills      default 35 - keyword overlap (skills + domains), capped
+  seniority   default 15 - from the job title
+  penalties   keyword points x 1.5 are subtracted
+
+Usage:  python score_jobs.py <csv>     adds fit_score, fit_notes, req_years in place
+"""
+import re
+import sys
+
+import pandas as pd
+
+# ---------------- filled in from profile.yaml ----------------
+FULL_MATCH_YEARS = __FULL_MATCH_YEARS__    # JDs asking up to this many years get full experience points
+W_EXP, W_SKILL, W_LEVEL = __WEIGHTS__
+SKILLS = __SKILLS__                        # keyword -> points
+DOMAIN = __DOMAINS__
+PENALTY = __PENALTIES__
+MUST_HAVE = __MUST_HAVE__                  # any of these missing from the JD -> capped at 40
+DEAL_BREAKERS = __DEAL_BREAKERS__          # any of these in the JD -> capped at 10
+TOO_SENIOR = __TOO_SENIOR__                # title words: 0 level points, score capped at 10
+PREFERRED = __PREFERRED__                  # title words: full level points
+JUNIOR = __JUNIOR__                        # title words: 3 of 15
+# -------------------------------------------------------------
+
+TIEBREAK_MAX = 5
+YEARS = re.compile(r"(\d{1,2})\s*\+?\s*(?:-|–|to)?\s*(\d{1,2})?\s*\+?\s*(?:years|yrs)", re.I)
+
+
+def _hits(words, low):
+    return [k for k in words if re.search(r"(?<![a-z0-9])" + re.escape(k.lower()) + r"(?![a-z0-9])", low)]
+
+
+def required_years(text: str):
+    """Smallest 'N years' figure near the word experience (the JD's floor). None if not found."""
+    found = []
+    for m in YEARS.finditer(text or ""):
+        window = text[max(0, m.start() - 80): m.end() + 80].lower()
+        n = int(m.group(1))
+        if "experience" in window and 1 <= n <= 25 and "company" not in window:
+            found.append(n)
+    return min(found) if found else None
+
+
+def experience_points(req):
+    if req is None:
+        return W_EXP * 30 / 50, "years not stated"
+    over = req - FULL_MATCH_YEARS
+    share = 50 if over <= 0 else 15 if over == 1 else 5 if over <= 3 else 0
+    return W_EXP * share / 50, f"{req}+ yrs asked"
+
+
+def level_points(title: str):
+    t = (title or "").lower()
+    share = 0 if _hits(TOO_SENIOR, t) else 15 if _hits(PREFERRED, t) else 3 if _hits(JUNIOR, t) else 11
+    return W_LEVEL * share / 15
+
+
+def score_one(title: str, description: str):
+    text = f"{title or ''}\n{description or ''}"
+    low = text.lower()
+    req = required_years(text)
+    exp, note = experience_points(req)
+    sk, dm, pen = _hits(SKILLS, low), _hits(DOMAIN, low), _hits(PENALTY, low)
+    raw = sum(SKILLS[k] for k in sk) + sum(DOMAIN[k] for k in dm)
+
+    score = max(0, exp + min(W_SKILL, raw) + level_points(title) - 1.5 * sum(PENALTY[k] for k in pen))
+    bonus = 0
+    if score > 95 and raw > W_SKILL:         # tie-break between very strong matches
+        bonus = min(TIEBREAK_MAX, int((raw - W_SKILL) // 5))
+        score += bonus
+    if _hits(TOO_SENIOR, (title or "").lower()) or (req or 0) >= FULL_MATCH_YEARS + 4:
+        score = min(score, 10)
+    if not (description or "").strip():
+        score = min(score, 45)
+        note += "; no JD – title only"
+    if not sk:
+        score = min(score, 40)
+        note += "; no skills match"
+    missing = [k for k in MUST_HAVE if k not in _hits(MUST_HAVE, low)]
+    if missing and (description or "").strip():
+        score = min(score, 40)
+        note += "; must-have not in JD: " + ", ".join(missing[:2])
+    broken = _hits(DEAL_BREAKERS, low)
+    if broken:
+        score = min(score, 10)
+        note += "; deal-breaker: " + ", ".join(broken[:2])
+    if dm[:2] + sk[:3]:
+        note += "; " + ", ".join(dm[:2] + sk[:3])
+    if pen:
+        note += "; needs " + ", ".join(pen[:2])
+    if bonus:
+        note += f"; +{bonus} tie-break"
+    return int(round(score)), note, req
+
+
+def score_frame(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    desc = df["description"] if "description" in df.columns else pd.Series([""] * len(df), index=df.index)
+    out = [score_one(t, d if isinstance(d, str) else "") for t, d in zip(df["title"].fillna(""), desc)]
+    df["fit_score"] = [o[0] for o in out]
+    df["fit_notes"] = [o[1] for o in out]
+    df["req_years"] = [o[2] for o in out]
+    return df
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("usage: python score_jobs.py <csv>")
+    d = score_frame(pd.read_csv(sys.argv[1])).sort_values("fit_score", ascending=False)
+    d.to_csv(sys.argv[1], index=False)
+    print(d[["fit_score", "title", "company", "fit_notes"]].head(25).to_string())

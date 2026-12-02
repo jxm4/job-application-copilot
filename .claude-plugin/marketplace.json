@@ -1,0 +1,12 @@
+{
+  "name": "job-application-copilot",
+  "description": "Job application copilot with human approval gates",
+  "owner": { "name": "Job Copilot contributors" },
+  "plugins": [
+    {
+      "name": "job-copilot",
+      "source": "./plugins/job-copilot",
+      "description": "Finds and scores jobs, prepares resumes and answers, fills forms up to Submit. Never submits or sends."
+    }
+  ]
+}

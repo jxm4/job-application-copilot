@@ -1,0 +1,9 @@
+{
+  "name": "job-copilot",
+  "displayName": "Job Application Copilot",
+  "version": "0.1.0",
+  "description": "A job-application copilot with human approval gates: finds and scores jobs, prepares resumes and answers, fills forms up to Submit. Never submits or sends.",
+  "author": { "name": "Job Copilot contributors" },
+  "license": "MIT",
+  "keywords": ["jobs", "resume", "applications", "ats"]
+}
